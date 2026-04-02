@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>웹 스네이크 게임</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #2c3e50;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin-top: 50px;
+        }
+        
+        h1 {
+            margin-bottom: 10px;
+        }
+
+        #scoreBoard {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #f1c40f;
+        }
+
+        canvas {
+            background-color: #34495e;
+            border: 4px solid #ecf0f1;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+        }
+
+        p {
+            margin-top: 15px;
+            color: #bdc3c7;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🐍 스네이크 게임</h1>
+    <div id="scoreBoard">점수: <span id="score">0</span></div>
+    
+    <canvas id="gameCanvas" width="400" height="400"></canvas>
+    
+    <p>방향키(⬅️ ⬆️ ⬇️ ➡️)를 사용하여 뱀을 움직이세요.</p>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreElement = document.getElementById("score");
+
+        const box = 20; // 그리드 1칸의 크기 (20px)
+        let score = 0;
+        let d; // 방향을 저장할 변수
+
+        // 뱀의 초기 설정 (배열 형태)
+        let snake = [];
+        snake[0] = { x: 9 * box, y: 10 * box }; // 화면 중앙 근처에서 시작
+
+        // 먹이의 초기 위치 설정 (랜덤)
+        let food = {
+            x: Math.floor(Math.random() * 20) * box,
+            y: Math.floor(Math.random() * 20) * box
+        };
+
+        // 키보드 방향키 이벤트 리스너
+        document.addEventListener("keydown", direction);
+
+        function direction(event) {
+            // 반대 방향으로는 바로 이동할 수 없도록 방지
+            if (event.keyCode == 37 && d != "RIGHT") { d = "LEFT"; }
+            else if (event.keyCode == 38 && d != "DOWN") { d = "UP"; }
+            else if (event.keyCode == 39 && d != "LEFT") { d = "RIGHT"; }
+            else if (event.keyCode == 40 && d != "UP") { d = "DOWN"; }
+        }
+
+        // 뱀이 자기 몸에 부딪혔는지 확인하는 함수
+        function collision(head, array) {
+            for (let i = 0; i < array.length; i++) {
+                if (head.x == array[i].x && head.y == array[i].y) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 메인 게임 그리기 함수
+        function draw() {
+            // 캔버스 배경 칠하기
+            ctx.fillStyle = "#34495e";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 뱀 그리기
+            for (let i = 0; i < snake.length; i++) {
+                ctx.fillStyle = (i == 0) ? "#2ecc71" : "#27ae60"; // 머리는 밝은 초록, 몸통은 짙은 초록
+                ctx.fillRect(snake[i].x, snake[i].y, box, box);
+                
+                ctx.strokeStyle = "#2c3e50"; // 뱀 테두리
+                ctx.strokeRect(snake[i].x, snake[i].y, box, box);
+            }
+
+            // 먹이 그리기
+            ctx.fillStyle = "#e74c3c"; // 빨간색 먹이
+            ctx.beginPath();
+            ctx.arc(food.x + box/2, food.y + box/2, box/2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 현재 뱀 머리 위치
+            let snakeX = snake[0].x;
+            let snakeY = snake[0].y;
+
+            // 방향에 따라 머리 좌표 이동
+            if (d == "LEFT") snakeX -= box;
+            if (d == "UP") snakeY -= box;
+            if (d == "RIGHT") snakeX += box;
+            if (d == "DOWN") snakeY += box;
+
+            // 먹이를 먹었을 때 처리
+            if (snakeX == food.x && snakeY == food.y) {
+                score++;
+                scoreElement.innerText = score;
+                // 새로운 먹이 생성
+                food = {
+                    x: Math.floor(Math.random() * 20) * box,
+                    y: Math.floor(Math.random() * 20) * box
+                };
+            } else {
+                // 먹이를 먹지 않았다면 꼬리를 하나 자름 (이동 효과)
+                snake.pop(); 
+            }
+
+            let newHead = { x: snakeX, y: snakeY };
+
+            // 게임 오버 조건: 벽에 부딪히거나 자기 몸에 부딪혔을 때
+            if (snakeX < 0 || snakeX >= canvas.width || 
+                snakeY < 0 || snakeY >= canvas.height || 
+                collision(newHead, snake)) {
+                
+                clearInterval(game); // 게임 루프 중지
+                setTimeout(() => {
+                    alert("게임 오버! 💀 최종 점수: " + score + "점\n새로고침(F5)을 눌러 다시 시작하세요.");
+                }, 50);
+                return;
+            }
+
+            // 새로운 머리를 배열 맨 앞에 추가
+            snake.unshift(newHead); 
+        }
+
+        // 100밀리초(0.1초)마다 draw 함수를 반복 실행하여 게임 진행 (속도 조절 가능)
+        let game = setInterval(draw, 100);
+    </script>
+</body>
+</html>
